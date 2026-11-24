@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from miniclaudecode.memory import FileSummary, ProjectIndex
+from miniclaudecode.memory import DependencyGraph, FileSummary, ProjectIndex
 
 
 class TestProjectIndex(unittest.TestCase):
@@ -127,6 +127,27 @@ class TestProjectIndex(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "not a directory"):
                 ProjectIndex(missing).get_tracked_files()
+
+
+class TestDependencyGraph(unittest.TestCase):
+    def test_relations_capture_imports_calls_and_edit_ripple(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            _write(root / "app" / "__init__.py", "")
+            _write(root / "app" / "models.py", "class User:\n    pass\n")
+            _write(root / "app" / "service.py", "from .models import User\n\ndef build():\n    return User()\n")
+            _write(root / "app" / "main.py", "from app import service\n\nservice.build()\n")
+
+            graph = DependencyGraph(root)
+            relations = graph.relations()
+            related_paths = graph.related_paths(["app/service.py"])
+
+        relation_tuples = {(item.source_path, item.target_path, item.kind) for item in relations}
+        self.assertIn(("app/service.py", "app/models.py", "import"), relation_tuples)
+        self.assertIn(("app/service.py", "app/models.py", "call:User"), relation_tuples)
+        self.assertIn(("app/main.py", "app/service.py", "import"), relation_tuples)
+        self.assertIn(("app/main.py", "app/service.py", "call:service.build"), relation_tuples)
+        self.assertEqual(related_paths, ["app/main.py", "app/models.py"])
 
 
 def _write(path: Path, content: str) -> None:

@@ -87,6 +87,22 @@ class TestContextBuilder(unittest.TestCase):
 
             self.assertEqual([item.path for item in bundle.file_summaries], [symbol_match.path, keyword_match.path])
 
+    def test_build_expands_selected_file_with_dependency_neighbors(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            store = MemoryStore(root / ".miniclaudecode" / "memory")
+            _write(root / "app" / "__init__.py", "")
+            _write(root / "app" / "service.py", "from .models import User\n")
+            _write(root / "app" / "models.py", "class User:\n    pass\n")
+            service = _file_summary("app/service.py", ["build"], "Service implementation.")
+            models = _file_summary("app/models.py", ["User"], "Data model.")
+            store.write_file_summary(service)
+            store.write_file_summary(models)
+
+            bundle = ContextBuilder(store).build("edit service implementation")
+
+            self.assertEqual([item.path for item in bundle.file_summaries], [service.path, models.path])
+
     def test_build_prefers_recent_task_memories(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             store = MemoryStore(Path(tmpdir) / "memory")
@@ -264,6 +280,11 @@ def _file_summary(path: str, symbols: list[str], summary: str) -> FileSummary:
         symbols=symbols,
         summary=summary,
     )
+
+
+def _write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
 
 
 def _task_memory(

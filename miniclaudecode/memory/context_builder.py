@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import replace
 
+from miniclaudecode.memory.dependency_graph import DependencyGraph
 from miniclaudecode.memory.records import (
     ContextBundle,
     DecisionRecord,
@@ -44,6 +45,7 @@ class ContextBuilder:
         max_file_summaries: int = 12,
         max_decisions: int = 5,
         max_task_memories: int = 5,
+        dependency_graph: DependencyGraph | None = None,
     ) -> None:
         if max_chars <= 0:
             raise ValueError("max_chars must be positive.")
@@ -53,6 +55,12 @@ class ContextBuilder:
         self.max_file_summaries = max_file_summaries
         self.max_decisions = max_decisions
         self.max_task_memories = max_task_memories
+        project_root = (
+            store.base_dir.parent.parent
+            if store.base_dir.parent.name == ".miniclaudecode"
+            else store.base_dir.parent
+        )
+        self.dependency_graph = dependency_graph or DependencyGraph(project_root)
 
     def build(self, task: str, max_chars: int | None = None) -> ContextBundle:
         budget = max_chars if max_chars is not None else self.max_chars
@@ -61,7 +69,7 @@ class ContextBuilder:
 
         keywords = _keywords(task)
         project_summary = _render_project_summary(self.store.read_project_summary())
-        file_summaries = self._select_file_summaries(keywords)
+        file_summaries = self._expand_related_files(self._select_file_summaries(keywords))
         decisions = self._select_decisions(keywords)
         task_memories = self._select_task_memories(keywords)
 
@@ -73,6 +81,14 @@ class ContextBuilder:
             task_memories=task_memories,
         )
         return self._fit_budget(bundle, budget)
+
+    def _expand_related_files(self, selected: list[FileSummary]) -> list[FileSummary]:
+        if len(selected) >= self.max_file_summaries or not selected:
+            return selected[: self.max_file_summaries]
+        by_path = {item.path: item for item in self.store.list_file_summaries()}
+        related_paths = self.dependency_graph.related_paths([item.path for item in selected])
+        related = [by_path[path] for path in related_paths if path in by_path]
+        return (selected + related)[: self.max_file_summaries]
 
     def render(self, bundle: ContextBundle) -> str:
         sections = [

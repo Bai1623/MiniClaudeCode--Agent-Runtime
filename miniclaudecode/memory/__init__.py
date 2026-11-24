@@ -2,6 +2,7 @@
 
 from miniclaudecode.memory.context_builder import ContextBuilder
 from miniclaudecode.memory.context_injection import ContextInjectionRecorder
+from miniclaudecode.memory.dependency_graph import DependencyGraph, DependencyRelation
 from miniclaudecode.memory.project_index import FileFingerprint, ProjectIndex
 from miniclaudecode.memory.records import (
     ContextBundle,
@@ -18,6 +19,8 @@ __all__ = [
     "ContextBuilder",
     "ContextInjectionRecorder",
     "DecisionRecord",
+    "DependencyGraph",
+    "DependencyRelation",
     "FileFingerprint",
     "FileSummary",
     "MemoryStore",

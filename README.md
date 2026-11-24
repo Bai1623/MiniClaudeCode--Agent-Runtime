@@ -118,6 +118,7 @@ Agent 如果每次任务都重新扫描项目，会浪费上下文，也无法�
 | ProjectIndex | 扫描 tracked 和未忽略文件，过滤 `.git`、`.env`、虚拟环境和缓存目录 |
 | Summarizer | 不依赖 LLM，确定性提取 Python symbol、Markdown heading 和文本预览 |
 | ContextBuilder | 以路径、symbol、正文关键词、近期任务和工程决策信号做确定性混合排序 |
+| DependencyGraph | 使用 Python AST 提取 import/call 边，补充选中文件的依赖与反向依赖上下文 |
 | Context compression | 按字符预算裁剪 task memory、decision 和 file summary |
 | AgentLoop 接入 | 每轮自动将命中的 memory 注入 system prompt，并记录来源、选择理由与 run ID |
 | CLI 接入 | 支持 memory index、memory context 和 memory list |
