@@ -3,6 +3,14 @@
 from .artifacts import EvalArtifactStore
 from .catalog import EvalCatalog
 from .comparison import compare_eval_batches, render_comparison_markdown, write_comparison_reports
+from .context_retrieval import (
+    CONTEXT_RETRIEVAL_GOLD_SCHEMA_VERSION,
+    ContextRetrievalGoldCase,
+    RetrievedContext,
+    estimate_context_tokens,
+    evaluate_context_retrieval,
+    load_context_retrieval_gold,
+)
 from .graders import (
     EvalGradeReport,
     GradeContext,
@@ -32,6 +40,8 @@ from .runner import (
 
 __all__ = [
     "EvalBudget",
+    "CONTEXT_RETRIEVAL_GOLD_SCHEMA_VERSION",
+    "ContextRetrievalGoldCase",
     "EVAL_CASE_SPLITS",
     "EvalArtifactStore",
     "EvalCase",
@@ -46,6 +56,7 @@ __all__ = [
     "EvalBatchRunner",
     "EvalRunResult",
     "EvalRunner",
+    "RetrievedContext",
     "GradeContext",
     "GradeResult",
     "GraderRegistry",
@@ -55,5 +66,8 @@ __all__ = [
     "CandidateExecutor",
     "changed_workspace_files",
     "build_batch_metrics",
+    "estimate_context_tokens",
+    "evaluate_context_retrieval",
+    "load_context_retrieval_gold",
     "load_eval_case",
 ]

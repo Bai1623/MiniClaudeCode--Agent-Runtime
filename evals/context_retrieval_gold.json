@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "token-aware-context-budget",
+      "task": "Improve token-aware context compaction while preserving tool result pairs.",
+      "relevant_paths": [
+        "miniclaudecode/context.py",
+        "miniclaudecode/agent_loop.py",
+        "miniclaudecode/config.py"
+      ]
+    },
+    {
+      "id": "memory-retrieval-ranking",
+      "task": "Improve hybrid project memory retrieval ranking and explain selected context.",
+      "relevant_paths": [
+        "miniclaudecode/memory/context_builder.py",
+        "miniclaudecode/memory/context_injection.py"
+      ]
+    },
+    {
+      "id": "ast-dependency-context",
+      "task": "Expand context with Python import dependencies and edit ripple files.",
+      "relevant_paths": [
+        "miniclaudecode/memory/dependency_graph.py",
+        "miniclaudecode/memory/project_index.py",
+        "miniclaudecode/memory/context_builder.py"
+      ]
+    }
+  ]
+}
