@@ -33,6 +33,7 @@ SYMBOL_WEIGHT = 5
 KEYWORD_WEIGHT = 2
 RECENCY_WEIGHT = 1
 ENGINEERING_DECISION_WEIGHT = 1
+RETRIEVAL_STRATEGIES = ("keyword", "hybrid", "hybrid_graph")
 
 
 class ContextBuilder:
@@ -46,15 +47,19 @@ class ContextBuilder:
         max_decisions: int = 5,
         max_task_memories: int = 5,
         dependency_graph: DependencyGraph | None = None,
+        retrieval_strategy: str = "hybrid_graph",
     ) -> None:
         if max_chars <= 0:
             raise ValueError("max_chars must be positive.")
+        if retrieval_strategy not in RETRIEVAL_STRATEGIES:
+            raise ValueError(f"Unsupported retrieval_strategy: {retrieval_strategy}")
 
         self.store = store
         self.max_chars = max_chars
         self.max_file_summaries = max_file_summaries
         self.max_decisions = max_decisions
         self.max_task_memories = max_task_memories
+        self.retrieval_strategy = retrieval_strategy
         project_root = (
             store.base_dir.parent.parent
             if store.base_dir.parent.name == ".miniclaudecode"
@@ -69,7 +74,9 @@ class ContextBuilder:
 
         keywords = _keywords(task)
         project_summary = _render_project_summary(self.store.read_project_summary())
-        file_summaries = self._expand_related_files(self._select_file_summaries(keywords))
+        file_summaries = self._select_file_summaries(keywords)
+        if self.retrieval_strategy == "hybrid_graph":
+            file_summaries = self._expand_related_files(file_summaries)
         decisions = self._select_decisions(keywords)
         task_memories = self._select_task_memories(keywords)
 
@@ -113,7 +120,7 @@ class ContextBuilder:
 
     def _select_file_summaries(self, keywords: set[str]) -> list[FileSummary]:
         scored = [
-            (_file_score(keywords, item), item)
+            (self._file_retrieval_score(keywords, item), item)
             for item in self.store.list_file_summaries()
         ]
         return [
@@ -121,6 +128,11 @@ class ContextBuilder:
             for score, item in sorted(scored, key=lambda pair: (-pair[0], pair[1].path))
             if score > 0
         ][: self.max_file_summaries]
+
+    def _file_retrieval_score(self, keywords: set[str], item: FileSummary) -> int:
+        if self.retrieval_strategy == "keyword":
+            return _score_text(keywords, item.path, item.language, " ".join(item.symbols), item.summary)
+        return _file_score(keywords, item)
 
     def _select_decisions(self, keywords: set[str]) -> list[DecisionRecord]:
         records = self.store.list_decisions()

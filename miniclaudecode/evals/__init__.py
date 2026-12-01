@@ -3,6 +3,7 @@
 from .artifacts import EvalArtifactStore
 from .catalog import EvalCatalog
 from .comparison import compare_eval_batches, render_comparison_markdown, write_comparison_reports
+from .context_ablation import run_context_retrieval_ablation
 from .context_retrieval import (
     CONTEXT_RETRIEVAL_GOLD_SCHEMA_VERSION,
     ContextRetrievalGoldCase,
@@ -48,6 +49,7 @@ __all__ = [
     "EvalCaseValidationError",
     "EvalCatalog",
     "compare_eval_batches",
+    "run_context_retrieval_ablation",
     "render_comparison_markdown",
     "write_comparison_reports",
     "EvalGradeReport",
